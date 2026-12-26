@@ -1,0 +1,38 @@
+name: Full YouTube Automation
+
+on:
+  schedule:
+    - cron: '30 0 * * *'
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  run-automation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install Libraries
+        run: pip install google-generativeai edge-tts moviepy==1.0.3 requests google-api-python-client google-auth-oauthlib
+      - name: Run Tasks
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python upload_approved.py
+          if [ "${{ github.event.schedule }}" == "30 0 * * *" ] || [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            python auto_run.py
+            git config user.name "AutoBot"
+            git config user.email "bot@github.com"
+            git add ready_video.mp4 pending_meta.json
+            git commit -m "Save pending video" || true
+            git push || true
+          fi
